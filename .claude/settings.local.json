@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(docker compose *)",
+      "Bash(npm init *)",
+      "Bash(npm install *)",
+      "Bash(npx prisma *)",
+      "Bash(npx ts-node *)",
+      "Bash(curl -s http://localhost:3001/api/health)",
+      "Bash(npx tsc *)",
+      "Bash(netstat -ano)",
+      "Bash(awk '{print $5}')",
+      "Bash(xargs -I{} taskkill //PID {} //F)",
+      "Bash(npx create-next-app@latest frontend --typescript --tailwind --eslint --app --src-dir --no-import-alias --use-npm)",
+      "Bash(npx shadcn@latest init --yes)",
+      "Bash(npx shadcn@latest init --yes --defaults)",
+      "Bash(npm run *)",
+      "Bash(npx shadcn@latest add input label card form sonner --yes)",
+      "Bash(npx shadcn@latest add form --yes)",
+      "Bash(docker info *)",
+      "Bash(node -e ' *)",
+      "Bash(node *)",
+      "Bash(xargs cat *)",
+      "Bash(npm test *)",
+      "Bash(awk 'NR==1, /^\\\\*\\\\*Why list \\\\+ create \\\\+ detail/ {print}' \"C:/Users/monba/Desktop/WIP/Daycare/Unified Project State.md\")",
+      "Read(//tmp/**)",
+      "Bash(npx vitest *)",
+      "Bash(python *)",
+      "Bash(grep *)",
+      "Bash(awk '/<!-- STALE_SECTION_2_TAIL -->/{found=1} !found{print} /^## SECTION 3:/{found=0; print}' \"C:/Users/monba/Desktop/WIP/Daycare/Unified Project State.md\")",
+      "Bash(awk '/<!-- BEGIN_REMOVED_DEV_REPORT -->/{found=1; next} !found{print}' \"C:/Users/monba/Desktop/WIP/Daycare/Unified Project State.md\")",
+      "PowerShell(Get-Content *)",
+      "Bash(git init *)",
+      "Bash(git remote *)",
+      "Bash(git add *)"
+    ]
+  }
+}

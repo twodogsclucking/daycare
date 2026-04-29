@@ -1,0 +1,27 @@
+# Local data volumes (never commit database data)
+data/
+
+# Environment secrets (all directories)
+.env
+**/.env
+.env.local
+**/.env.local
+.env.*.local
+**/.env.*.local
+
+# Node
+node_modules/
+dist/
+build/
+.next/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp files from PM agent
+.tmp_*.md

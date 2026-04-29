@@ -1,0 +1,200 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum Role {
+  SUPER_ADMIN
+  SCHOOL_ADMIN
+  TEACHER
+  PARENT
+}
+
+enum LogType {
+  DROPOFF
+  PICKUP
+  NOTE
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+}
+
+enum UploadStatus {
+  PENDING
+  COMPLETED
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  administeredSchool School?          @relation("SchoolAdmin")
+  taughtClasses      Class[]          @relation("ClassTeacher")
+  children           Student[]        @relation("ParentStudents")
+  posts              Post[]           @relation("PostAuthor")
+  authoredLogs       Log[]            @relation("LogAuthor")
+  sentMessages       Message[]        @relation("MessageSender")
+  receivedMessages   Message[]        @relation("MessageReceiver")
+  createdLinkCodes   ParentLinkCode[] @relation("ParentLinkCodesCreated")
+  consumedLinkCodes  ParentLinkCode[] @relation("ParentLinkCodesConsumed")
+  uploads            Upload[]         @relation("UserUploads")
+}
+
+model School {
+  id                  String   @id @default(cuid())
+  name                String
+  qpayConfig          Json?
+  qpayCallbackSecret  String?
+  superAdminId        String   @unique
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  superAdmin User    @relation("SchoolAdmin", fields: [superAdminId], references: [id])
+  classes    Class[]
+}
+
+model Class {
+  id        String   @id @default(cuid())
+  name      String
+  cctvUrl   String?
+  schoolId  String
+  teacherId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school   School    @relation(fields: [schoolId], references: [id])
+  teacher  User?     @relation("ClassTeacher", fields: [teacherId], references: [id])
+  students Student[]
+  posts    Post[]
+}
+
+model Student {
+  id        String   @id @default(cuid())
+  name      String
+  classId   String
+  parentId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  class     Class            @relation(fields: [classId], references: [id])
+  parent    User?            @relation("ParentStudents", fields: [parentId], references: [id])
+  logs      Log[]
+  invoices  Invoice[]
+  linkCodes ParentLinkCode[]
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  content   String
+  imageUrl  String?
+  classId   String
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  class  Class @relation(fields: [classId], references: [id])
+  author User  @relation("PostAuthor", fields: [authorId], references: [id])
+}
+
+model Log {
+  id        String   @id @default(cuid())
+  type      LogType
+  content   String
+  photoUrl  String?
+  studentId String
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  author  User    @relation("LogAuthor", fields: [authorId], references: [id])
+
+  @@index([studentId, createdAt(sort: Desc)])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  content    String
+  senderId   String
+  receiverId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  sender   User @relation("MessageSender", fields: [senderId], references: [id])
+  receiver User @relation("MessageReceiver", fields: [receiverId], references: [id])
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  amount         Decimal       @db.Decimal(10, 2)
+  status         InvoiceStatus @default(PENDING)
+  qpayInvoiceId  String?
+  studentId      String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  student  Student   @relation(fields: [studentId], references: [id])
+  payments Payment[]
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  invoiceId      String
+  qpayInvoiceId  String
+  qpayPaymentId  String
+  status         String
+  amount         Decimal  @db.Decimal(10, 2)
+  receivedAt     DateTime @default(now())
+  signatureValid Boolean  @default(true)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@index([qpayPaymentId])
+}
+
+model Upload {
+  id          String       @id @default(cuid())
+  ownerId     String
+  storageKey  String       @unique
+  mimeType    String
+  sizeBytes   Int
+  status      UploadStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+  completedAt DateTime?
+
+  owner User @relation("UserUploads", fields: [ownerId], references: [id])
+
+  @@index([ownerId, createdAt(sort: Desc)])
+}
+
+model ParentLinkCode {
+  id           String    @id @default(cuid())
+  code         String    @unique
+  studentId    String
+  createdById  String
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  consumedById String?
+  createdAt    DateTime  @default(now())
+
+  student    Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdBy  User    @relation("ParentLinkCodesCreated", fields: [createdById], references: [id])
+  consumedBy User?   @relation("ParentLinkCodesConsumed", fields: [consumedById], references: [id])
+
+  @@index([studentId, consumedAt])
+}

@@ -1,0 +1,21 @@
+- [Daycare.mn project overview](project_daycare_mn.md) — multi-tenant kindergarten SaaS; every sprint needs 4-way tenant-scoped RBAC
+- [Unified Project State file](reference_project_state_file.md) — single source of truth, 3-section structure, how to hand over between sprints
+- [Backend stack conventions](project_stack_conventions.md) — Prisma v7, Express v5 quirks, RBAC pattern, validation style locked through Sprint 7
+- [Sprint numbering anomaly 2026-04-23](project_sprint_numbering_anomaly.md) — verify Section 3 completion matches Section 2 plan before overwriting; cross-check filesystem
+- [Credential-blocked integration pattern](feedback_credential_blocked_sprints.md) — when ops/creds block go-live, do hardening + audit table + first test file, not frontend pivot or untestable real-client code
+- [Pure-test-coverage sprints](feedback_test_coverage_sprints.md) — legitimate sprint shape when shipped endpoints lack tests; forbid controller edits to prevent drift
+- [Frontend pivot decision 2026-04-24](project_frontend_pivot_decision.md) — 1-2 more backend sprints (file upload first), then frontend; QPay real client stays deferred
+- [File upload Sprint 18 plan 2026-04-25](project_file_upload_sprint_18.md) — stub-first storage service, no aws-sdk install, Upload-to-Post/Log wiring deferred
+- [Stub-first external integration pattern](feedback_stub_first_external_integrations.md) — locked across QPay + Storage; interface/types/services/factory shape for any credential-blocked integration
+- [Frontend scaffold state at Sprint 19](project_frontend_state_sprint_19.md) — scaffold + auth + dashboard already exist; Sprint 19 is first real feature, not scaffolding; Next.js 16 has breaking changes from training data
+- [Verify endpoint state before planning "new endpoint" tasks](feedback_verify_endpoint_state_before_planning.md) — grep routes/controllers before scoping sprint as "add X"; existing surface usually needs hardening+tests, not new code
+- [Sprint 21 SCHOOL_ADMIN classes frontend 2026-04-25](project_sprint_21_school_admin_classes.md) — second frontend slice cloned from Sprint 19 schools pattern; class controller hardening deferred to Sprint 22
+- [Sprint 22 class controller hardening 2026-04-25](project_sprint_22_class_hardening.md) — Sprint 20 pattern repeated on classes; 4 users (no SUPER_ADMIN), 20 tests, two intentional 403s stay 403
+- [Sprint 23 SCHOOL_ADMIN students frontend 2026-04-25](project_sprint_23_students_frontend.md) — third frontend slice cloned from Sprint 21; Task 0 vitest gate first; student API has no nested school/parent
+- [Verification gate after env-blocked sprint](feedback_verification_gate_after_env_block.md) — when prior sprint was tsc-clean but vitest-blocked, next sprint starts with a hard test-run gate before any feature work
+- [Sprint 25 parent-link-code workflow 2026-04-26](project_sprint_25_parent_link_workflow.md) — bundled backend RBAC widening + shape hardening + new test file + frontend slice + PARENT nav entry in one focused sprint
+- [Sprint 26 TEACHER + PARENT frontend slices 2026-04-27](project_sprint_26_teacher_parent_frontend.md) — pure-frontend sprints can bundle multiple role slices when endpoints are pre-verified; "two thin pages > one over-conditional page" rule for role-specific detail content
+- [Sprint 27 daily logs bundled sprint 2026-04-27](project_sprint_27_daily_logs.md) — when controller is already clean, test-coverage + UI can land in one sprint; combined-error 404 strings; native form primitives preferred over shadcn Select
+- [Sprint 29 TEACHER nav gap 2026-04-28](project_sprint_29_teacher_nav_gap.md) — frontend-only fix-up sprint closing the dead-route bug Sprint 28 introduced
+- [Add nav when widening RoleGate](feedback_navigation_with_rolegate.md) — opening RoleGate to a new role REQUIRES adding a nav path in the same sprint; "gate opened but route unreachable" is a sprint-blocking gap
+- [Sprint 30 PARENT invoice read flow 2026-04-29](project_sprint_30_parent_invoices.md) — pure-frontend slice on already-tested backend; 2 new routes + InvoiceList + nav + contextual link; amount is string not number
