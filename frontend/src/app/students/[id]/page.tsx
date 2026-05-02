@@ -210,6 +210,39 @@ function StudentDetailContent({ id }: { id: string }) {
                 )}
               </CardContent>
             </Card>
+            {user?.role === "SCHOOL_ADMIN" && (
+              <Card className="mt-6 shadow-sm">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-lg font-semibold">Invoices</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-3">
+                  <Link href={`/invoices?studentId=${student.id}`}>
+                    <Button variant="outline">View invoices</Button>
+                  </Link>
+                  <Link href={`/invoices/new?studentId=${student.id}`}>
+                    <Button>+ New invoice</Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            )}
+
+            {user?.role === "TEACHER" && (
+              <Card className="mt-6 shadow-sm">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-lg font-semibold">Parent</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {student.parentId !== null ? (
+                    <Link href={`/messages/${student.parentId}`}>
+                      <Button variant="outline" size="sm">Message parent</Button>
+                    </Link>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">No parent linked yet.</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
             {user?.role === "TEACHER" && (
               <Card className="mt-6 shadow-sm">
                 <CardHeader className="pb-4">

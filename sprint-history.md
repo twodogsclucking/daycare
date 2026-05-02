@@ -4,6 +4,71 @@ Reports older than the current sprint are moved here to keep the Unified Project
 
 ---
 
+## Sprint 35 — SCHOOL_ADMIN QPay Config UI + Backend Test Coverage (Complete)
+
+**Status:** COMPLETE — `tsc --noEmit` clean (backend + frontend); `npx vitest run` → **288/288 tests across 15 files**; `npm run lint` → exit 0 (1 pre-existing `no-img-element` warning from Sprint 34); `npm run build` → success, **25 user-facing routes** (+1 `/settings/qpay`). Note: build shows 25 routes; the running total in Section 1.6 had a 1-off error starting from Sprint 33 (counted 22→23 for +2 new routes; should have been 24). The build count is authoritative.
+
+**Files created/modified:**
+- `backend/tests/qpayConfig.test.ts` (NEW) — 16 tests, 3 describes, prefix `qpcfg`. Covers GET auth (401/403/404), GET unconfigured, PUT 400 validation branches, PUT 404 cross-tenant, first-PUT callbackSecret (64-char hex), second-PUT callbackSecret null, GET after PUT, CLEAR 404 cross-tenant, CLEAR success, GET after CLEAR, PUT after CLEAR (secret regenerated).
+- `frontend/src/lib/api.ts` (MODIFIED) — added `put<T>` (mirrors `post`).
+- `frontend/src/app/settings/qpay/page.tsx` (NEW) — `RoleGate ["SCHOOL_ADMIN"]`, `useMySchool()` for schoolId, 3-field form (`react-hook-form + zodResolver`), amber one-time callback-secret reveal Card, Clear button gated on `config?.configured` with `window.confirm`.
+- `frontend/src/app/dashboard/page.tsx` (MODIFIED) — `ROLE_NAV.SCHOOL_ADMIN` extended with `{ href: "/settings/qpay", label: "QPay settings", icon: "⚙️" }`.
+
+**Implementation notes:**
+- `api.put` was missing from `lib/api.ts` — added as 6-line block between `post` and `patch`.
+- Controller returns `callbackSecret: null` (not absent) on second PUT — assertion is `expect(...).toBeNull()`, NOT `not.toHaveProperty`.
+- Avoided `react-hooks/set-state-in-effect` by initialising `configLoading = true`, only calling `setConfigLoading(false)` inside `.finally()`.
+
+**Open questions for PM:** None.
+
+---
+
+## Sprint 34 — PARENT QPay Pay Flow (Complete)
+
+**Status:** COMPLETE — `tsc` + `lint` + `build` clean; **272/272 backend tests** across 14 files; **23 routes** (unchanged; +0 new routes).
+
+**Files created/modified:**
+- `backend/src/controllers/invoice.controller.ts` (MODIFIED) — added `getInvoiceQr` export (after `markInvoicePaid`); PARENT+SCHOOL_ADMIN ownership check, 404-combined, 400 for PAID/no-config, 502 on QPay throw, persists `qpayInvoiceId` on first call only (no update when already set).
+- `backend/src/routes/invoice.routes.ts` (MODIFIED) — added `router.post('/:id/qr', authorizeRoles(['PARENT', 'SCHOOL_ADMIN']), getInvoiceQr)` between `/:id/pay` and `DELETE /:id`.
+- `backend/tests/invoiceQr.test.ts` (NEW) — 11 tests, 4 describes, prefix `invqr`. 6 users (including a separate `school3Admin` due to `School.superAdminId` unique constraint), 3 schools, 5 invoices. Tests: happy paths (PARENT+SCHOOL_ADMIN get QR, second call idempotent), 404 combined-error cases, 400 cases (paid/no-config/no-secret), 401 unauthenticated.
+- `frontend/src/app/invoices/[id]/page.tsx` (REWRITTEN) — additive "Pay with QPay" Card for PARENT+PENDING; QR image via `<img>` (data: URI), qrText + Copy button, Refresh status button, 5s auto-poll capped at 60 iterations; `isRefreshingStatus` cleared inside invoice fetch `.then()` to comply with `react-hooks/set-state-in-effect`.
+
+**Implementation note:** `School.superAdminId` has a unique constraint (one school per admin user). The no-callback-secret test school needed a dedicated `school3Admin` user. Now project-canon.
+
+---
+
+## Sprint 33 — Messaging Frontend (Complete)
+
+**Status:** COMPLETE — `tsc` + `lint` + `build` clean; **261/261 backend tests** across 13 files (unchanged); **23 routes** (was 21; +`/messages` and `/messages/[userId]`). Note: the running Section 1.6 total showed 23 but the build count had a 1-off; Sprint 35 corrected this to 25 (accurate).
+
+**Files created/modified:**
+- `frontend/src/components/MessageList.tsx` (NEW) — presentational component; `MessageItem` interface; self-bubbles right-aligned, other-bubbles left; optional `onDelete` prop.
+- `frontend/src/app/messages/page.tsx` (NEW) — TEACHER+PARENT inbox; `GET /messages/inbox`; grouped by counterparty using Map (desc insertion order → newest first); "You: " prefix on self-last-message.
+- `frontend/src/app/messages/[userId]/page.tsx` (NEW) — conversation thread; `use(params)` unwrap; scroll-to-bottom ref; native `<form onSubmit>` send; char counter > 1900.
+- `frontend/src/app/dashboard/page.tsx` (MODIFIED) — "💬 Messages" added to both TEACHER and PARENT ROLE_NAV.
+- `frontend/src/app/students/[id]/page.tsx` (MODIFIED) — "Parent" Card (TEACHER-only); "Message parent" link or "No parent linked" text.
+- `frontend/src/app/children/[id]/page.tsx` (MODIFIED) — "Message teacher" button conditional on `student.class.teacherId !== null`.
+
+---
+
+## Sprint 32 — SCHOOL_ADMIN Invoice UI (Complete)
+
+**Status:** COMPLETE — `tsc` + `lint` + `build` clean; 261/261 backend tests green; **22 routes** (was 21; +`/invoices/new`; `/invoices` and `/invoices/[id]` widened in place).
+
+**Files created/modified:**
+- `frontend/src/lib/format.ts` (NEW) — `formatAmount(raw)` shared helper
+- `frontend/src/lib/api.ts` (MODIFIED) — 204 empty-body bug fixed (`res.text()` + conditional JSON parse; `api.delete` now safe for any endpoint)
+- `frontend/src/components/InvoiceList.tsx` (MODIFIED) — removed local `formatAmount`, imports from `@/lib/format`
+- `frontend/src/app/invoices/[id]/page.tsx` (REWRITTEN) — SCHOOL_ADMIN actions (Mark as Paid / Delete) + `reloadTick` refresh pattern
+- `frontend/src/app/invoices/page.tsx` (REWRITTEN) — SCHOOL_ADMIN status filter pills, "+ New invoice" CTA, role-aware empty state; RoleGate widened to `["PARENT", "SCHOOL_ADMIN"]`
+- `frontend/src/app/invoices/new/page.tsx` (NEW) — create invoice form; Zod + react-hook-form; `studentsRetryTick` pattern; prefill from `?studentId=`
+- `frontend/src/app/students/[id]/page.tsx` (MODIFIED) — SCHOOL_ADMIN "Invoices" card with View/New buttons
+- `frontend/src/app/dashboard/page.tsx` (MODIFIED) — "💳 Invoices" added to SCHOOL_ADMIN ROLE_NAV
+
+**Notable:** Discovered and fixed `api.ts` 204 empty-body bug as a side effect — affects all DELETE endpoints retroactively.
+
+---
+
 ## Sprint 25 — Parent-Link-Code Workflow: Backend Hardening + UI Slice (Complete)
 
 **Status:** COMPLETE — all acceptance gates passed. Backend: `tsc --noEmit` clean; `npx vitest run` → **123 passed, 9 files, 0 failed, 0 skipped**. Frontend: `tsc` clean, `lint` clean, `build` clean (**15 routes**).
@@ -527,3 +592,37 @@ Sprint 29 is complete. Three surgical frontend edits, no backend changes. TEACHE
 4. SCHOOL_ADMIN / TEACHER invoice UI — backend read endpoints exist; no FE.
 5. Post/log edit-delete UI — PATCH/DELETE tested; no UI buttons.
 6. `formatAmount` / `formatDate` extraction — two callers now (InvoiceList + invoice detail); extract to `frontend/src/lib/format.ts` on third.
+
+---
+
+## Sprint 31 — Backend Test Hardening: Messaging + Invoice Write Paths (Complete)
+
+**Status:** COMPLETE — `npx vitest run` → **261 passed, 13 files, 0 failed** (was 200/11). `tsc --noEmit` clean both packages. Zero source/frontend changes.
+
+### Deliverables
+- `backend/tests/messages.test.ts` (new) — 32 tests, suffix `msg`: POST sendMessage (15 cases), GET inbox (5), GET conversation (7), DELETE (5). Fixture: 2 classes, 2 students, 5 users — one shared TEACHER↔PARENT pair, two unrelated users for guard tests.
+- `backend/tests/invoiceWrites.test.ts` (new) — 29 tests, suffix `invwr`: POST createInvoice (13 cases), POST markInvoicePaid (8), DELETE deleteInvoice (8). Schools created with no QPay config to hit the no-QPay branch deterministically.
+
+### Conventions locked
+- Prisma `Decimal` trailing-zero stripping: `'500.00'` → `"500"`, `'500.75'` → `"500.75"`. Tests must use amounts without trailing zeros for exact-string assertions.
+- `pendingInvoiceId` (and any captured id used across describe blocks) must be assigned before any assertion that could throw, so downstream tests receive a valid id even on partial test failure.
+
+---
+
+## Sprint 32 — SCHOOL_ADMIN Invoice UI (List + Create + Detail + Mark-Paid) (Complete)
+
+**Status:** COMPLETE — `tsc + lint + build` clean, 261/261 backend tests unchanged, 1 new route (/invoices/new).
+
+### Deliverables
+- `frontend/src/lib/format.ts` (new) — `formatAmount` shared helper, extracted from InvoiceList + invoice detail (third caller threshold reached)
+- `frontend/src/app/invoices/new/page.tsx` (new) — SCHOOL_ADMIN-gated create form; react-hook-form + zod; native `<select>` for students; amount input; redirects to detail on success; `studentsRetryTick` pattern for retry
+- `frontend/src/lib/api.ts` — fixed 204 empty-body bug: `res.json()` → `res.text()` + conditional parse; affects all DELETE endpoints
+- `/invoices/page.tsx` — RoleGate `["PARENT", "SCHOOL_ADMIN"]`; SCHOOL_ADMIN: header "+ New invoice" CTA, status pills (All/Pending/Paid), role-aware empty state; PARENT view unchanged
+- `/invoices/[id]/page.tsx` — RoleGate widened; `reloadTick` for post-mark-paid refetch; SCHOOL_ADMIN Actions Card (Mark as paid + Delete, PENDING only)
+- `/students/[id]/page.tsx` — SCHOOL_ADMIN Invoices Card with "View invoices" + "+ New invoice" buttons
+- `/dashboard/page.tsx` — Invoices tile added to SCHOOL_ADMIN nav (now 3 tiles: Classes, Students, Invoices)
+
+### Conventions locked
+- `api.ts` 204 fix: all future DELETE endpoints returning 204 will work correctly with `api.delete`.
+- `studentsRetryTick` / `reloadTick` from click handler (not from inside effect) is the canonical retry pattern. Third confirmation this sprint.
+- `formatAmount` is now the canonical amount formatter — import from `@/lib/format`, never define locally.

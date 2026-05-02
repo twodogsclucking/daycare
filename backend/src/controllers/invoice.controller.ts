@@ -228,6 +228,92 @@ export async function markInvoicePaid(req: AuthRequest, res: Response): Promise<
   res.status(200).json({ invoice: updated });
 }
 
+export async function getInvoiceQr(req: AuthRequest, res: Response): Promise<void> {
+  const invoiceId = req.params['id'] as string;
+  const { userId, role } = req.user!;
+
+  const inv = await prisma.invoice.findUnique({
+    where: { id: invoiceId },
+    select: {
+      id: true,
+      amount: true,
+      status: true,
+      qpayInvoiceId: true,
+      studentId: true,
+      student: {
+        select: {
+          name: true,
+          parentId: true,
+          class: {
+            select: {
+              teacherId: true,
+              school: {
+                select: {
+                  id: true,
+                  superAdminId: true,
+                  qpayConfig: true,
+                  qpayCallbackSecret: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (
+    !inv ||
+    (role === 'PARENT' && inv.student.parentId !== userId) ||
+    (role === 'SCHOOL_ADMIN' && inv.student.class.school.superAdminId !== userId)
+  ) {
+    res.status(404).json({ error: 'Invoice not found' });
+    return;
+  }
+
+  if (inv.status === InvoiceStatus.PAID) {
+    res.status(400).json({ error: 'Invoice already paid' });
+    return;
+  }
+
+  const parsed = parseQPayConfig(inv.student.class.school.qpayConfig);
+  if (parsed === null || inv.student.class.school.qpayCallbackSecret === null) {
+    res.status(400).json({ error: 'School has no QPay configuration' });
+    return;
+  }
+
+  let qpayResult;
+  try {
+    const callbackUrl = process.env['QPAY_CALLBACK_URL'] ?? 'https://example.invalid/api/qpay/callback';
+    const description = `Tuition — ${inv.student.name}`;
+    qpayResult = await getQPayClient().createInvoice({
+      config: parsed,
+      invoiceId: inv.id,
+      amount: inv.amount.toString(),
+      description,
+      callbackUrl,
+    });
+  } catch (err) {
+    console.error('[QPay] getInvoiceQr failed:', err);
+    res.status(502).json({ error: 'QPay service unavailable' });
+    return;
+  }
+
+  if (inv.qpayInvoiceId === null) {
+    await prisma.invoice.update({
+      where: { id: inv.id },
+      data: { qpayInvoiceId: qpayResult.qpayInvoiceId },
+      select: { id: true },
+    });
+  }
+
+  res.status(200).json({
+    qrImage: qpayResult.qrImage,
+    qrText: qpayResult.qrText,
+    qpayInvoiceId: qpayResult.qpayInvoiceId,
+  });
+}
+
 export async function listSchoolInvoices(req: AuthRequest, res: Response): Promise<void> {
   const schoolId = req.params['id'] as string;
   const { userId } = req.user!;

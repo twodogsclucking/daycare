@@ -14,7 +14,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 
-  const data = await res.json();
+  const text = await res.text();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data: any = text ? JSON.parse(text) : {};
 
   if (!res.ok) {
     const message =
@@ -37,6 +39,13 @@ export const api = {
   post: <T>(path: string, body: unknown, token?: string) =>
     request<T>(path, {
       method: 'POST',
+      body,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }),
+
+  put: <T>(path: string, body: unknown, token?: string) =>
+    request<T>(path, {
+      method: 'PUT',
       body,
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     }),

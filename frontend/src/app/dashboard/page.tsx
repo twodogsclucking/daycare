@@ -15,15 +15,19 @@ const ROLE_NAV: Record<string, { href: string; label: string; icon: string }[]> 
   SCHOOL_ADMIN: [
     { href: "/classes", label: "Classes", icon: "🎒" },
     { href: "/students", label: "Students", icon: "👧" },
+    { href: "/invoices", label: "Invoices", icon: "💳" },
+    { href: "/settings/qpay", label: "QPay settings", icon: "⚙️" },
   ],
   TEACHER: [
     { href: "/my-students", label: "My students", icon: "👧" },
     { href: "/classes", label: "Classes", icon: "🎒" },
+    { href: "/messages", label: "Messages", icon: "💬" },
   ],
   PARENT: [
     { href: "/children", label: "My children", icon: "👨‍👩‍👧" },
     { href: "/redeem", label: "Link to a student", icon: "🔑" },
     { href: "/invoices", label: "Invoices", icon: "💳" },
+    { href: "/messages", label: "Messages", icon: "💬" },
   ],
 };
 

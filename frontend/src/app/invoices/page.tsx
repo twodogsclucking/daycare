@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -12,7 +12,8 @@ import { api } from "@/lib/api";
 import { InvoiceList, type InvoiceListItem } from "@/components/InvoiceList";
 
 function InvoicesContent() {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const studentIdFilter = searchParams.get("studentId");
   const statusFilter = searchParams.get("status");
@@ -21,6 +22,8 @@ function InvoicesContent() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
+
+  const isSchoolAdmin = user?.role === "SCHOOL_ADMIN";
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -44,6 +47,16 @@ function InvoicesContent() {
     setReloadTick((t) => t + 1);
   };
 
+  const setStatusFilter = (s: string | null) => {
+    const p = new URLSearchParams();
+    if (studentIdFilter) p.set("studentId", studentIdFilter);
+    if (s) p.set("status", s);
+    const qs = p.toString();
+    router.push(qs ? `/invoices?${qs}` : "/invoices");
+  };
+
+  const isEmpty = invoices.length === 0 && !studentIdFilter && !statusFilter;
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-sm">
@@ -54,6 +67,11 @@ function InvoicesContent() {
             </Link>
             <h1 className="text-xl font-semibold tracking-tight">Invoices</h1>
           </div>
+          {isSchoolAdmin && (
+            <Link href="/invoices/new">
+              <Button size="sm">+ New invoice</Button>
+            </Link>
+          )}
         </div>
       </header>
 
@@ -67,13 +85,47 @@ function InvoicesContent() {
             <p className="text-muted-foreground">Could not load invoices</p>
             <Button variant="outline" onClick={handleRetry}>Retry</Button>
           </div>
-        ) : invoices.length === 0 && !studentIdFilter ? (
+        ) : isEmpty ? (
           <div className="flex flex-col items-center gap-4 py-20 text-center">
             <p className="text-lg font-medium">No invoices yet</p>
-            <p className="text-sm text-muted-foreground">When your school issues an invoice, it will appear here.</p>
+            {isSchoolAdmin ? (
+              <>
+                <p className="text-sm text-muted-foreground">Create the first one for a student.</p>
+                <Link href="/invoices/new"><Button>+ New invoice</Button></Link>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                When your school issues an invoice, it will appear here.
+              </p>
+            )}
           </div>
         ) : (
           <>
+            {isSchoolAdmin && (
+              <div className="mb-4 flex items-center gap-2">
+                <Button
+                  variant={!statusFilter ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setStatusFilter(null)}
+                >
+                  All
+                </Button>
+                <Button
+                  variant={statusFilter === "PENDING" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setStatusFilter("PENDING")}
+                >
+                  Pending
+                </Button>
+                <Button
+                  variant={statusFilter === "PAID" ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setStatusFilter("PAID")}
+                >
+                  Paid
+                </Button>
+              </div>
+            )}
             {studentIdFilter && (
               <div className="mb-4 flex items-center gap-2 text-xs">
                 <span className="rounded-full bg-muted px-2 py-0.5">Filtered by student</span>
@@ -90,7 +142,7 @@ function InvoicesContent() {
 
 export default function InvoicesPage() {
   return (
-    <RoleGate allow={["PARENT"]}>
+    <RoleGate allow={["PARENT", "SCHOOL_ADMIN"]}>
       <InvoicesContent />
     </RoleGate>
   );

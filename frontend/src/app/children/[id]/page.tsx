@@ -98,6 +98,11 @@ function ChildDetailContent({ id }: { id: string }) {
               <Link href={`/invoices?studentId=${student.id}`}>
                 <Button variant="outline" size="sm">View invoices</Button>
               </Link>
+              {student.class.teacherId !== null && (
+                <Link href={`/messages/${student.class.teacherId}`}>
+                  <Button variant="outline" size="sm">Message teacher</Button>
+                </Link>
+              )}
             </div>
 
             <section className="mt-6">

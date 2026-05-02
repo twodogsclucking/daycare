@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { formatAmount } from "@/lib/format";
 
 export interface InvoiceListItem {
   id: string;
@@ -17,12 +18,6 @@ const STATUS_LABEL: Record<InvoiceListItem["status"], string> = {
   PENDING: "Pending",
   PAID: "Paid",
 };
-
-function formatAmount(raw: string): string {
-  const n = Number(raw);
-  if (!Number.isFinite(n)) return raw;
-  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString();
