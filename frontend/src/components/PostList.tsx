@@ -37,6 +37,13 @@ export function PostList({ posts }: { posts: PostListItem[] }) {
             <span className="text-xs text-muted-foreground">{formatPostDate(post.createdAt)}</span>
           </div>
           <p className="mt-2 whitespace-pre-wrap text-sm">{post.content}</p>
+          {post.imageUrl && (
+            <img
+              src={post.imageUrl}
+              alt=""
+              className="mt-2 max-h-64 w-full rounded border border-border/40 object-cover"
+            />
+          )}
         </li>
       ))}
     </ul>

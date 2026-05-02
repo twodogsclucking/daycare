@@ -4,6 +4,28 @@ Reports older than the current sprint are moved here to keep the Unified Project
 
 ---
 
+## Sprint 36 — File Upload Frontend Wiring (Posts + Logs) (Complete)
+
+**Status:** COMPLETE — `frontend tsc --noEmit` clean; `next build` 25 routes (unchanged); `npm run lint` 4 warnings / 0 errors (3 new `@next/next/no-img-element` warnings in `FilePicker.tsx` / `PostList.tsx` / `LogList.tsx` are intentional per sprint plan §2 to avoid registering `stub-storage.local` in `next.config.ts`; 1 pre-existing on the invoice page). Backend tests not verified (Docker Desktop not running locally) — but no backend files were modified, so no regression risk.
+
+**Files created/modified:**
+- `frontend/src/lib/upload.ts` (NEW) — `uploadFile(file, token)` validates type/size, calls `/uploads/presign`, stub-aware skip of the actual PUT when URL starts with `https://stub-storage.local/`, then `/uploads/:id/complete`. Returns `{ uploadId, publicUrl }`.
+- `frontend/src/components/FilePicker.tsx` (NEW) — `{ token, onUploaded, disabled?, label? }` props; `accept="image/jpeg,image/png,image/webp,application/pdf"`; spinner during upload; `<img>` thumbnail for image MIME types, filename for PDF.
+- `frontend/src/app/classes/[id]/page.tsx` (MODIFIED) — added `postImageUrl` state + `<FilePicker>` between textarea and Publish; `handleSubmitPost` spreads `imageUrl` conditionally; clears on success.
+- `frontend/src/app/students/[id]/page.tsx` (MODIFIED) — added `logPhotoUrl` state + `<FilePicker label="Attach photo (optional)">` between textarea and Save; `handleSubmitLog` spreads `photoUrl` conditionally; clears on success.
+- `frontend/src/components/PostList.tsx` (MODIFIED) — renders `<img>` after content `<p>` when `post.imageUrl` is non-null.
+- `frontend/src/components/LogList.tsx` (MODIFIED) — renders `<img>` after content `<p>` when `log.photoUrl` is non-null.
+
+**Implementation notes:**
+- Stub-aware PUT short-circuit (skipping `fetch` when URL host is `stub-storage.local`) is now the load-bearing pattern for any future uploader UI — the host is not resolvable and attempting the PUT surfaces a confusing `TypeError: fetch failed`.
+- No controller, route, storage service, `next.config.ts`, `ROLE_NAV`, or `RoleGate` changes.
+
+**Open questions for PM (resolved in Sprint 37 plan):**
+1. `@next/next/no-img-element` warnings — keep as-is; full fix batched into the future Real Storage Client (R2/S3) sprint along with `images.remotePatterns` registration.
+2. Backend-test verification when Docker is down — acceptable for frontend-only sprints; sprints touching backend require Docker up.
+
+---
+
 ## Sprint 35 — SCHOOL_ADMIN QPay Config UI + Backend Test Coverage (Complete)
 
 **Status:** COMPLETE — `tsc --noEmit` clean (backend + frontend); `npx vitest run` → **288/288 tests across 15 files**; `npm run lint` → exit 0 (1 pre-existing `no-img-element` warning from Sprint 34); `npm run build` → success, **25 user-facing routes** (+1 `/settings/qpay`). Note: build shows 25 routes; the running total in Section 1.6 had a 1-off error starting from Sprint 33 (counted 22→23 for +2 new routes; should have been 24). The build count is authoritative.

@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { LogList, type LogItem } from "@/components/LogList";
+import { FilePicker } from "@/components/FilePicker";
 
 interface StudentDetail {
   id: string;
@@ -39,6 +40,7 @@ function StudentDetailContent({ id }: { id: string }) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [logType, setLogType] = useState<"DROPOFF" | "PICKUP" | "NOTE">("NOTE");
   const [logContent, setLogContent] = useState("");
+  const [logPhotoUrl, setLogPhotoUrl] = useState<string | null>(null);
   const [isSubmittingLog, setIsSubmittingLog] = useState(false);
   const [teacherLogs, setTeacherLogs] = useState<LogItem[]>([]);
   const [teacherLogsLoading, setTeacherLogsLoading] = useState(true);
@@ -89,12 +91,13 @@ function StudentDetailContent({ id }: { id: string }) {
     try {
       await api.post(
         "/student-logs",
-        { studentId: student.id, type: logType, content: trimmed },
+        { studentId: student.id, type: logType, content: trimmed, ...(logPhotoUrl ? { photoUrl: logPhotoUrl } : {}) },
         token ?? undefined,
       );
       toast.success("Log entry saved");
       setLogContent("");
       setLogType("NOTE");
+      setLogPhotoUrl(null);
       setTeacherLogsTick((t) => t + 1);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save log");
@@ -276,6 +279,12 @@ function StudentDetailContent({ id }: { id: string }) {
                       />
                       <p className="text-xs text-muted-foreground">{logContent.length} / 2000</p>
                     </div>
+                    <FilePicker
+                      token={token ?? ""}
+                      label="Attach photo (optional)"
+                      onUploaded={(url) => setLogPhotoUrl(url)}
+                      disabled={isSubmittingLog}
+                    />
                     <Button
                       onClick={handleSubmitLog}
                       disabled={isSubmittingLog || logContent.trim().length === 0}

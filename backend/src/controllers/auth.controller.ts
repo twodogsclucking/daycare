@@ -76,3 +76,45 @@ export async function me(req: AuthRequest, res: Response): Promise<void> {
 
   res.json({ user: sanitizeUser(user) });
 }
+
+export async function changePassword(req: AuthRequest, res: Response): Promise<void> {
+  const { currentPassword, newPassword } = req.body as { currentPassword: unknown; newPassword: unknown };
+
+  if (!currentPassword || typeof currentPassword !== 'string' || !newPassword || typeof newPassword !== 'string') {
+    res.status(400).json({ message: 'Current password and new password are required' });
+    return;
+  }
+
+  if (newPassword.length < 8) {
+    res.status(400).json({ message: 'New password must be at least 8 characters' });
+    return;
+  }
+
+  if (newPassword.length > 100) {
+    res.status(400).json({ message: 'New password must be 100 characters or fewer' });
+    return;
+  }
+
+  if (currentPassword === newPassword) {
+    res.status(400).json({ message: 'New password must differ from current password' });
+    return;
+  }
+
+  const userId = req.user!.userId;
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    res.status(404).json({ message: 'User not found' });
+    return;
+  }
+
+  const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!valid) {
+    res.status(401).json({ message: 'Current password is incorrect' });
+    return;
+  }
+
+  const newHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash: newHash } });
+
+  res.json({ message: 'Password updated' });
+}

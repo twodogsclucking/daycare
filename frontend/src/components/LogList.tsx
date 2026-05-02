@@ -38,6 +38,13 @@ export function LogList({ logs }: { logs: LogItem[] }) {
             <span className="text-xs text-muted-foreground">{formatLogDate(log.createdAt)}</span>
           </div>
           <p className="mt-2 whitespace-pre-wrap text-sm">{log.content}</p>
+          {log.photoUrl && (
+            <img
+              src={log.photoUrl}
+              alt=""
+              className="mt-2 max-h-64 w-full rounded border border-border/40 object-cover"
+            />
+          )}
         </li>
       ))}
     </ul>

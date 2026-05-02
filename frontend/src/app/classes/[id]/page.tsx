@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { api } from "@/lib/api";
 import { PostList, type PostListItem } from "@/components/PostList";
+import { FilePicker } from "@/components/FilePicker";
 
 interface ClassDetail {
   id: string;
@@ -28,6 +29,7 @@ function ClassDetailContent({ id }: { id: string }) {
   const [isLoading, setIsLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [postContent, setPostContent] = useState("");
+  const [postImageUrl, setPostImageUrl] = useState<string | null>(null);
   const [isSubmittingPost, setIsSubmittingPost] = useState(false);
   const [posts, setPosts] = useState<PostListItem[]>([]);
   const [postsLoading, setPostsLoading] = useState(true);
@@ -63,11 +65,12 @@ function ClassDetailContent({ id }: { id: string }) {
     try {
       await api.post(
         "/posts",
-        { classId: id, content: trimmed },
+        { classId: id, content: trimmed, ...(postImageUrl ? { imageUrl: postImageUrl } : {}) },
         token ?? undefined,
       );
       toast.success("Post published");
       setPostContent("");
+      setPostImageUrl(null);
       setPostsRefreshTick((t) => t + 1);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not publish post");
@@ -148,6 +151,11 @@ function ClassDetailContent({ id }: { id: string }) {
                       />
                       <p className="text-xs text-muted-foreground">{postContent.length} / 5000</p>
                     </div>
+                    <FilePicker
+                      token={token ?? ""}
+                      onUploaded={(url) => setPostImageUrl(url)}
+                      disabled={isSubmittingPost}
+                    />
                     <Button
                       onClick={handleSubmitPost}
                       disabled={isSubmittingPost || postContent.trim().length === 0}

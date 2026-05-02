@@ -11,23 +11,27 @@ import { Loader2 } from "lucide-react";
 const ROLE_NAV: Record<string, { href: string; label: string; icon: string }[]> = {
   SUPER_ADMIN: [
     { href: "/schools", label: "Schools", icon: "🏫" },
+    { href: "/settings/account", label: "Account", icon: "👤" },
   ],
   SCHOOL_ADMIN: [
     { href: "/classes", label: "Classes", icon: "🎒" },
     { href: "/students", label: "Students", icon: "👧" },
     { href: "/invoices", label: "Invoices", icon: "💳" },
     { href: "/settings/qpay", label: "QPay settings", icon: "⚙️" },
+    { href: "/settings/account", label: "Account", icon: "👤" },
   ],
   TEACHER: [
     { href: "/my-students", label: "My students", icon: "👧" },
     { href: "/classes", label: "Classes", icon: "🎒" },
     { href: "/messages", label: "Messages", icon: "💬" },
+    { href: "/settings/account", label: "Account", icon: "👤" },
   ],
   PARENT: [
     { href: "/children", label: "My children", icon: "👨‍👩‍👧" },
     { href: "/redeem", label: "Link to a student", icon: "🔑" },
     { href: "/invoices", label: "Invoices", icon: "💳" },
     { href: "/messages", label: "Messages", icon: "💬" },
+    { href: "/settings/account", label: "Account", icon: "👤" },
   ],
 };
 
